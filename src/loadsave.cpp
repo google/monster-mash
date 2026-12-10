@@ -20,6 +20,7 @@
 #include <zip.h>
 
 #include <Eigen/Dense>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <unordered_map>
@@ -478,18 +479,16 @@ void loadImagesFromZip(zip_t *zip, const string &dir, const int viewportW,
   fora(i, 0, 255 + 1) {
     ostringstream oss;
     oss << setw(3) << setfill('0') << i;
+    Imguc orgImg, segImg;
     fn = dir + "_org_" + oss.str() + ".png";
-    {
-      Imguc I;
-      if (loadImageFromZip(zip, fn, I, -1, 1))
-        outlineImgsTmp.push_back(
-            I.resize(viewportW, viewportH, 0, 0, Cu({255})));
-    }
+    const bool hasOrg = loadImageFromZip(zip, fn, orgImg, -1, 1);
     fn = dir + "_seg_" + oss.str() + ".png";
-    {
-      Imguc I;
-      if (loadImageFromZip(zip, fn, I, -1, 1))
-        regionImgsTmp.push_back(I.resize(viewportW, viewportH, 0, 0, Cu({0})));
+    const bool hasSeg = loadImageFromZip(zip, fn, segImg, -1, 1);
+    if (hasOrg && hasSeg) {
+      outlineImgsTmp.push_back(
+          orgImg.resize(viewportW, viewportH, 0, 0, Cu({255})));
+      regionImgsTmp.push_back(
+          segImg.resize(viewportW, viewportH, 0, 0, Cu({0})));
     }
   }
 }
@@ -498,19 +497,19 @@ void loadImagesFromDir(const std::string &dir, const int viewportW,
                        const int viewportH, vector<Imguc> &outlineImgsTmp,
                        vector<Imguc> &regionImgsTmp) {
   DEBUG_CMD_MM(cout << "Loading project from " << dir << endl;)
-  string fn;
+  string fnOrg, fnSeg;
 
   fora(i, 0, 255 + 1) {
     ostringstream oss;
     oss << setw(3) << setfill('0') << i;
-    fn = dir + "/_org_" + oss.str() + ".png";
-    if (file_exists(fn))
-      outlineImgsTmp.push_back(Imguc::loadPNG(fn, -1, 1).resize(
+    fnOrg = dir + "/_org_" + oss.str() + ".png";
+    fnSeg = dir + "/_seg_" + oss.str() + ".png";
+    if (file_exists(fnOrg) && file_exists(fnSeg)) {
+      outlineImgsTmp.push_back(Imguc::loadPNG(fnOrg, -1, 1).resize(
           viewportW, viewportH, 0, 0, Cu({255})));
-    fn = dir + "/_seg_" + oss.str() + ".png";
-    if (file_exists(fn))
-      regionImgsTmp.push_back(Imguc::loadPNG(fn, -1, 1).resize(
+      regionImgsTmp.push_back(Imguc::loadPNG(fnSeg, -1, 1).resize(
           viewportW, viewportH, 0, 0, Cu({0})));
+    }
   }
 }
 
@@ -535,10 +534,11 @@ void loadLayersFromStream(istream &stream, bool layersExist, ImgData &imgData,
                          "incremental region order"
                       << endl;)
     // create layers from regions
-    const int nRegions = regionImgsTmp.size();
+    const int nRegions =
+        static_cast<int>(min(regionImgsTmp.size(), outlineImgsTmp.size()));
     regionImgs.resize(nRegions);
     outlineImgs.resize(nRegions);
-    forlist(i, regionImgsTmp) {
+    fora(i, 0, nRegions) {
       regionImgs[i] = regionImgsTmp[i];
       outlineImgs[i] = outlineImgsTmp[i];
       layers.push_back(i);
@@ -555,7 +555,8 @@ void loadLayersFromStream(istream &stream, bool layersExist, ImgData &imgData,
       stream >> nRegions;
       regionImgs.resize(nRegions);
       outlineImgs.resize(nRegions);
-      const int nNonEmptyRegions = regionImgsTmp.size();
+      const int nNonEmptyRegions =
+          static_cast<int>(min(regionImgsTmp.size(), outlineImgsTmp.size()));
       fora(i, 0, nNonEmptyRegions) {
         int regId;
         stream >> regId;
