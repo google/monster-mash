@@ -4,6 +4,16 @@
 #ifndef DEF3D_H
 #define DEF3D_H
 
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <deque>
+#include <memory>
+#include <functional>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
 #include "mesh3d.h"
 #include <memory>
 #include <limits>

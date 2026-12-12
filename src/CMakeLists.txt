@@ -68,7 +68,7 @@ set(HEADERS
     ../third_party/miscutils/opengltools.h
 )
 
-if (CMAKE_CXX_COMPILER MATCHES "em\\+\\+$")
+if (EMSCRIPTEN OR CMAKE_CXX_COMPILER MATCHES "em\\+\\+(\\.bat)?$")
     message("Compiling for WebAssembly/Emscripten")
     set(COMPILER_FLAGS -sWASM=1 -sUSE_SDL=2 -sUSE_SDL_TTF=2)
     set(COMPILER_FLAGS ${COMPILER_FLAGS} -sALLOW_MEMORY_GROWTH=1)
@@ -111,9 +111,8 @@ set(LINKER_FLAGS ${LINKER_FLAGS}
     ${SDL2_LIBRARIES}
 )
 
-execute_process(COMMAND date +%y%m%d
-                OUTPUT_VARIABLE APP_VERSION_VAR
-                OUTPUT_STRIP_TRAILING_WHITESPACE)
+# portable (the original "date +%y%m%d" command does not exist on Windows)
+string(TIMESTAMP APP_VERSION_VAR "%y%m%d")
 
 message("MM version: ${APP_VERSION_VAR}")
 

@@ -4,6 +4,16 @@
 #ifndef MESH3D_H
 #define MESH3D_H
 
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <deque>
+#include <memory>
+#include <functional>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
 #include <Eigen/Dense>
 
 class Mesh3D
