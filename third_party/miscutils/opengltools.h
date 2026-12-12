@@ -1,6 +1,16 @@
 #ifndef OPENGLTOOLS_H
 #define OPENGLTOOLS_H
 
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <deque>
+#include <memory>
+#include <functional>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
 #include <deque>
 #include <Eigen/Dense>
 #include <image/image.h>

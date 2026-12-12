@@ -4,6 +4,16 @@
 #ifndef IMAGEUTILS_H
 #define IMAGEUTILS_H
 
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <deque>
+#include <memory>
+#include <functional>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
 #include "image.h"
 #include <iostream>
 #include <Eigen/Core>

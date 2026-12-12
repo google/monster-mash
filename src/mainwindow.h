@@ -15,6 +15,16 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <deque>
+#include <memory>
+#include <functional>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
 #include "commonStructs.h"
 #include "exportgltf.h"
 #include "mywindow.h"

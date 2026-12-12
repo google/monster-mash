@@ -15,6 +15,16 @@
 #ifndef DEFENGARAPL_H
 #define DEFENGARAPL_H
 
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <deque>
+#include <memory>
+#include <functional>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
 // clang-format off
 #include <Eigen/Core>
 #include <Eigen/src/SparseCore/SparseSolverBase-mod.h>

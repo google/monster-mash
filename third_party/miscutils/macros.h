@@ -1,6 +1,16 @@
 #ifndef MISCMACROS_H
 #define MISCMACROS_H
 
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <deque>
+#include <memory>
+#include <functional>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
 #ifndef fora
   #define fora(a,s,e) for (int a=s; a<e; a++)
 #endif

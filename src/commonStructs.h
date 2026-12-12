@@ -15,6 +15,16 @@
 #ifndef COMMONSTRUCTS_H
 #define COMMONSTRUCTS_H
 
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <deque>
+#include <memory>
+#include <functional>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
 #include <miscutils/opengltools.h>
 
 #include <Eigen/Dense>
