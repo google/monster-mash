@@ -68,7 +68,7 @@ set(HEADERS
     ../third_party/miscutils/opengltools.h
 )
 
-if (CMAKE_CXX_COMPILER MATCHES "em\\+\\+$")
+if (EMSCRIPTEN OR CMAKE_CXX_COMPILER MATCHES "em\\+\\+(\\.bat)?$")
     message("Compiling for WebAssembly/Emscripten")
     set(COMPILER_FLAGS -sWASM=1 -sUSE_SDL=2 -sUSE_SDL_TTF=2)
     set(COMPILER_FLAGS ${COMPILER_FLAGS} -sALLOW_MEMORY_GROWTH=1)
