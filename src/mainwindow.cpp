@@ -20,6 +20,9 @@
 #include <miscutils/camera.h>
 #include <shaderMatcap/shaderMatcap.h>
 
+#include <fstream>
+#include <sstream>
+
 #include "loadsave.h"
 #include "macros.h"
 #include "reconstruction.h"
@@ -434,6 +437,12 @@ void MainWindow::rotateViewportIncrement(double rotHorInc, double rotVerInc) {
   rotPrev += Vector2d(rotHorInc, rotVerInc);
   rotHor = rotPrev(0);
   rotVer = rotPrev(1);
+}
+
+void MainWindow::setViewPreset(float rotHorDeg, float rotVerDeg) {
+  rotHor = rotHorDeg;
+  rotVer = rotVerDeg;
+  rotPrev = Vector2d(rotHor, rotVer);
 }
 
 void MainWindow::drawModelOpenGL(Eigen::MatrixXd &V, Eigen::MatrixXd &Vr,
@@ -1043,9 +1052,14 @@ void MainWindow::handleMouseReleaseEventImageMode(const MyMouseEvent &event) {
           painter.setColor(NEUMANN_OUTLINE_PIXEL_COLOR,
                            NEUMANN_OUTLINE_PIXEL_COLOR,
                            NEUMANN_OUTLINE_PIXEL_COLOR, 255);
-          painter.drawLine(mousePressStart(0), mousePressStart(1),
-                           mouseReleaseEnd(0), mouseReleaseEnd(1),
-                           defaultThickness);
+          // when the mirrored copy already closes the shape on an axis, the
+          // closing line would end up inside the shape as a bogus Neumann
+          // boundary, so it is skipped
+          if (!strokeClosedBySymmetry()) {
+            painter.drawLine(mousePressStart(0), mousePressStart(1),
+                             mouseReleaseEnd(0), mouseReleaseEnd(1),
+                             defaultThickness);
+          }
           fora(y, 0, h)
               fora(x, 0, w) if ((*Io)(x, y, 0) == 255) (*Io)(x, y, 0) =
                   tmp(x, y, 0);  // put neumann outline behind regular one
@@ -1418,7 +1432,7 @@ void MainWindow::drawLine(const MyMouseEvent &event, int x1, int y1, int x2,
 
   MyPainter painter(currOutlineImg);
   painter.setColor(c(0), c(1), c(2), c(3));
-  painter.drawLine(x1, y1, x2, y2, thickness);
+  drawSegmentSymmetric(painter, x1, y1, x2, y2, thickness);
 
   drawingUnderLayer = numeric_limits<int>::max();
   Imguc &I = currOutlineImg, &MI = mergedOutlinesImg;
@@ -1456,6 +1470,168 @@ void MainWindow::drawLine(const MyMouseEvent &event, int x1, int y1, int x2,
   }
 }
 
+// START OF SYMMETRIC DRAWING
+void MainWindow::setSymmetryMode(int mode) {
+  symmetry.mode = mode & SYMMETRY_BOTH;
+  repaint = true;
+}
+
+int MainWindow::getSymmetryMode() const { return symmetry.mode; }
+
+void MainWindow::setSymmetryAxisPercent(int xPercent, int yPercent) {
+  xPercent = max(0, min(100, xPercent));
+  yPercent = max(0, min(100, yPercent));
+  symmetry.axisX = xPercent * (viewportW - 1) / 100;
+  symmetry.axisY = yPercent * (viewportH - 1) / 100;
+  repaint = true;
+}
+
+void MainWindow::setSymmetrySnap(bool enabled) { symmetry.snapToAxis = enabled; }
+
+bool MainWindow::isSymmetrySnapEnabled() const { return symmetry.snapToAxis; }
+
+void MainWindow::setSymmetryGuidesVisible(bool visible) {
+  symmetry.showGuides = visible;
+  repaint = true;
+}
+
+bool MainWindow::getSymmetryGuidesVisible() const {
+  return symmetry.showGuides;
+}
+
+int MainWindow::symmetryAxisX() const {
+  return symmetry.axisX >= 0 ? symmetry.axisX : viewportW / 2;
+}
+
+int MainWindow::symmetryAxisY() const {
+  return symmetry.axisY >= 0 ? symmetry.axisY : viewportH / 2;
+}
+
+// Draws a segment and its mirrored copies into the painter's image.
+void MainWindow::drawSegmentSymmetric(MyPainter &painter, int x1, int y1,
+                                      int x2, int y2, int thickness) {
+  const bool mirrorV = (symmetry.mode & SYMMETRY_VERTICAL) != 0;
+  const bool mirrorH = (symmetry.mode & SYMMETRY_HORIZONTAL) != 0;
+  const int ax = symmetryAxisX(), ay = symmetryAxisY();
+
+  // points close to an axis are pulled onto it, which makes it easy to close
+  // a shape drawn on one side of the axis
+  auto snap = [&](int v, int axis) {
+    return (symmetry.snapToAxis && abs(v - axis) <= symmetry.snapDistance)
+               ? axis
+               : v;
+  };
+  if (mirrorV) {
+    x1 = snap(x1, ax);
+    x2 = snap(x2, ax);
+  }
+  if (mirrorH) {
+    y1 = snap(y1, ay);
+    y2 = snap(y2, ay);
+  }
+
+  painter.drawLine(x1, y1, x2, y2, thickness);
+  if (mirrorV) painter.drawLine(2 * ax - x1, y1, 2 * ax - x2, y2, thickness);
+  if (mirrorH) painter.drawLine(x1, 2 * ay - y1, x2, 2 * ay - y2, thickness);
+  if (mirrorV && mirrorH)
+    painter.drawLine(2 * ax - x1, 2 * ay - y1, 2 * ax - x2, 2 * ay - y2,
+                     thickness);
+}
+
+// True if the start and the end of the current stroke both lie on mirror axes,
+// i.e. the stroke together with its mirrored copies forms a closed contour.
+bool MainWindow::strokeClosedBySymmetry() const {
+  if (symmetry.mode == SYMMETRY_NONE) return false;
+  const int ax = symmetryAxisX(), ay = symmetryAxisY();
+  const int d = symmetry.snapToAxis ? symmetry.snapDistance : 1;
+  auto onV = [&](const Eigen::Vector2d &p) {
+    return (symmetry.mode & SYMMETRY_VERTICAL) && abs(p.x() - ax) <= d;
+  };
+  auto onH = [&](const Eigen::Vector2d &p) {
+    return (symmetry.mode & SYMMETRY_HORIZONTAL) && abs(p.y() - ay) <= d;
+  };
+  const Eigen::Vector2d &a = mousePressStart, &b = mouseReleaseEnd;
+  return (onV(a) && onV(b)) || (onH(a) && onH(b)) || (onV(a) && onH(b)) ||
+         (onH(a) && onV(b));
+}
+
+void MainWindow::drawSymmetryGuides(MyPainter &painterOther) {
+  if (symmetry.mode == SYMMETRY_NONE || !symmetry.showGuides) return;
+  const int dash = 10, gap = 6;
+  painterOther.setColor(0, 150, 255, 220);
+  if (symmetry.mode & SYMMETRY_VERTICAL) {
+    const int ax = symmetryAxisX();
+    for (int y = 0; y < viewportH; y += dash + gap)
+      painterOther.drawLine(ax, y, ax, min(y + dash, viewportH - 1), 1);
+  }
+  if (symmetry.mode & SYMMETRY_HORIZONTAL) {
+    const int ay = symmetryAxisY();
+    for (int x = 0; x < viewportW; x += dash + gap)
+      painterOther.drawLine(x, ay, min(x + dash, viewportW - 1), ay, 1);
+  }
+}
+
+int MainWindow::importStrokesFromFile(const std::string &fn, int mirrorMode) {
+  if (!manipulationMode.isImageModeActive()) return 0;
+  ifstream in(fn);
+  if (!in) return 0;
+
+  // temporarily override the symmetry mode and use the plain outline tool
+  const int prevSymmetryMode = symmetry.mode;
+  const ManipulationMode prevManipulationMode = manipulationMode;
+  symmetry.mode = mirrorMode & SYMMETRY_BOTH;
+  manipulationMode.setMode(DRAW_OUTLINE);
+  selectedLayers.clear();
+  selectedLayer = -1;
+
+  int created = 0;
+  string line;
+  while (getline(in, line)) {
+    istringstream iss(line);
+    int closed = 0;
+    if (!(iss >> closed)) continue;
+    vector<Eigen::Vector2d> pts;
+    double x, y;
+    while (iss >> x >> y) pts.push_back(Eigen::Vector2d(x, y));
+    if (pts.size() < 2) continue;
+    if (closed && (pts.front() - pts.back()).norm() > 0.5)
+      pts.push_back(pts.front());
+
+    // emulate a long left-button stroke from the first to the last point
+    MyMouseEvent event;
+    event.leftButton = true;
+    event.pressReleaseDurationMs = 10 * minPressReleaseDurationMs;
+    event.numClicks = 1;
+    mousePressStart = pts.front();
+    mouseReleaseEnd = pts.back();
+    currOutlineImg.fill(255);
+    {
+      // draw straight into the outline image; unlike drawLine() this skips
+      // the per-segment refresh of the merged display images (it is done once
+      // by the release handler below), which is far too slow for dense
+      // polylines
+      MyPainter painter(currOutlineImg);
+      painter.setColor(paintColor(0), paintColor(1), paintColor(2),
+                       paintColor(3));
+      fora(i, 1, (int)pts.size()) {
+        drawSegmentSymmetric(painter, round(pts[i - 1].x()),
+                             round(pts[i - 1].y()), round(pts[i].x()),
+                             round(pts[i].y()), (int)defaultThickness);
+      }
+    }
+    drawingUnderLayer = numeric_limits<int>::max();  // new layer on top
+    const size_t layersBefore = layers.size();
+    handleMouseReleaseEventImageMode(event);
+    if (layers.size() > layersBefore) created++;
+  }
+
+  symmetry.mode = prevSymmetryMode;
+  manipulationMode = prevManipulationMode;
+  repaint = true;
+  return created;
+}
+// END OF SYMMETRIC DRAWING
+
 void MainWindow::drawImageMode(MyPainter &painter, MyPainter &painterOther,
                                double alpha) {
   auto *imgData = &this->imgData;
@@ -1484,6 +1660,9 @@ void MainWindow::drawImageMode(MyPainter &painter, MyPainter &painterOther,
   }
   // display outlines
   painter.drawImage(0, 0, mergedOutlinesImg, alpha);
+
+  // mirror axes of the symmetric drawing mode
+  drawSymmetryGuides(painterOther);
 
   if ((manipulationMode.mode == REGION_SWAP_MODE ||
        manipulationMode.mode == REGION_MOVE_MODE) &&

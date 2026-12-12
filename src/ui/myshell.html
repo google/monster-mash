@@ -17,7 +17,8 @@ limitations under the License.
 <html lang="en-us">
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.5.3/dist/css/bootstrap.min.css" integrity="sha384-TX8t27EcRE3e/ihU7zmQxVncDAy5uIKz4rEkgIXeMed4M0jlfIDPvg6uqKI2xXr2" crossorigin="anonymous">
+    <!-- Bootstrap, jQuery and Popper are served from includes/vendor (copied from npm by the build script) so the desktop app works offline -->
+    <link rel="stylesheet" href="includes/vendor/bootstrap.min.css">
     <meta property="og:url" content="http://MonsterMash.zone" />
     <meta property="og:title" content="Monster Mash: New Sketch-Based Modeling and Animation Tool" />
     <meta property="og:type" content="website" />
@@ -446,6 +447,53 @@ The exported file may be directly imported into a recent version of <a href="htt
         </div>
       </div>
     </div>
+    <!-- Modal dialog: Import SVG -->
+    <div class="modal fade" id="modalDialogImportSvg" tabindex="-1" aria-labelledby="modalDialogImportSvgLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3 class="modal-title" id="modalDialogImportSvgLabel">Import SVG</h3>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <div class="modal-body">
+            <p class="small text-muted mb-2">
+              <span id="svgImportSummary"></span>
+              Every closed shape becomes a separate layer (in document order, later shapes in front).
+              Importing adds the shapes to the current drawing.
+            </p>
+            <div class="form-group">
+              <label for="svgImportMirror" class="mb-1">Symmetry</label>
+              <select class="custom-select" id="svgImportMirror">
+                <option value="none" selected>None &ndash; import the shapes as they are</option>
+                <option value="left">Mirror: the SVG is the left half &rarr; complete it to the right</option>
+                <option value="right">Mirror: the SVG is the right half &rarr; complete it to the left</option>
+                <option value="top">Mirror: the SVG is the top half &rarr; complete it to the bottom</option>
+                <option value="bottom">Mirror: the SVG is the bottom half &rarr; complete it to the top</option>
+                <option value="quarter">Mirror: the SVG is the top-left quarter &rarr; 4-way</option>
+              </select>
+              <small class="form-text text-muted">The half is placed against the mirror axis (see the Symmetry menu for the axis position).</small>
+            </div>
+            <div class="form-group">
+              <label for="svgImportFit" class="mb-1">Size</label>
+              <select class="custom-select" id="svgImportFit">
+                <option value="fit" selected>Fit to the canvas (keep proportions)</option>
+                <option value="keep">Keep the original size (centered)</option>
+              </select>
+            </div>
+            <div class="custom-control custom-checkbox">
+              <input type="checkbox" class="custom-control-input" id="svgImportInflate" checked>
+              <label class="custom-control-label" for="svgImportInflate">Inflate right after importing</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="svgImportButton">Import</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <!-- Modal dialog: Export animation -->
     <div class="modal fade" id="modalDialogExportAnimation" tabindex="-1" aria-labelledby="modalDialogExportAnimationLabel" aria-hidden="true">
       <div class="modal-dialog">
@@ -568,6 +616,10 @@ The exported file may be directly imported into a recent version of <a href="htt
                 <label class="dropdown-item" data-tooltip="tooltip" title="Import a background image that will be placed behind 3D model">
                   <input type="file" id="buttonImportBackgroundImage" accept=".png,.jpg,.jpeg,.bmp" hidden>Import background image&hellip;
                 </label>
+                <div class="dropdown-divider"></div>
+                <label class="dropdown-item" data-tooltip="tooltip" title="Import an SVG file; every closed shape becomes a layer that can be inflated">
+                  <input type="file" id="buttonImportSvg" accept=".svg,image/svg+xml" hidden>Import SVG&hellip;
+                </label>
               </div>
             </div>
             <div class="btn-group mr-3 mb-1">
@@ -595,6 +647,32 @@ The exported file may be directly imported into a recent version of <a href="htt
                 <a class="dropdown-item dropdownImageMode" id="dropdownImageModeRedraw" href="#" data-tooltip="tooltip" title="Redraw entire selected part">Redraw</a>
               </div>
             </div>
+            <div class="btn-group mr-1 mb-1 buttonsSymmetry">
+              <button type="button" class="btn" id="buttonSymmetry" data-tooltip="tooltip" title="Symmetric drawing: strokes are mirrored across an axis (shortcut: M)">
+                Symmetry: <span id="symmetryLabel">Off</span>
+              </button>
+              <button type="button" class="btn dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-expanded="false" data-tooltip="tooltip" title="Symmetry options"></button>
+              <div class="dropdown-menu">
+                <a class="dropdown-item dropdownSymmetry active" href="#" data-symmetry="0">Off</a>
+                <a class="dropdown-item dropdownSymmetry" href="#" data-symmetry="1">Vertical axis (mirror left &harr; right)</a>
+                <a class="dropdown-item dropdownSymmetry" href="#" data-symmetry="2">Horizontal axis (mirror top &harr; bottom)</a>
+                <a class="dropdown-item dropdownSymmetry" href="#" data-symmetry="3">Both axes (4-way)</a>
+                <div class="dropdown-divider"></div>
+                <label class="dropdown-item" data-tooltip="tooltip" data-placement="right" title="Points drawn close to an axis are pulled onto it, so a half shape closes by itself">
+                  <input type="checkbox" autocomplete="off" id="symmetrySnap" aria-checked="true" checked> Snap to axis
+                </label>
+                <label class="dropdown-item">
+                  <input type="checkbox" autocomplete="off" id="symmetryGuides" aria-checked="true" checked> Show axis guides
+                </label>
+                <div class="dropdown-divider"></div>
+                <div class="px-3 py-1" style="min-width: 260px;" onclick="event.stopPropagation()">
+                  <label class="mb-0 small" for="symmetryAxisX">Vertical axis position: <span id="symmetryAxisXLabel">50</span>%</label>
+                  <input type="range" class="custom-range" id="symmetryAxisX" min="0" max="100" value="50">
+                  <label class="mb-0 small" for="symmetryAxisY">Horizontal axis position: <span id="symmetryAxisYLabel">50</span>%</label>
+                  <input type="range" class="custom-range" id="symmetryAxisY" min="0" max="100" value="50">
+                </div>
+              </div>
+            </div>
             <button type="button" class="btn buttonMode mr-1 mb-1" data-toggle="button" id="buttonInflateMode" data-tooltip="tooltip" title="Inflate a 3D model and move it around">
               <span class="buttonModeNumbers">2</span>Inflate
               <span id="spinnerInflateMode" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
@@ -616,6 +694,18 @@ The exported file may be directly imported into a recent version of <a href="htt
               </label>
             </div>
             
+            <div class="btn-group mr-1 mb-1 buttonsViewPreset" id="viewPresets">
+              <button type="button" class="btn dropdown-toggle" data-toggle="dropdown" aria-expanded="false" id="buttonViewPreset" data-tooltip="tooltip" title="Jump to a standard view of the inflated model (Side / Front). Available after Inflate">
+                View: <span id="viewPresetLabel">Free</span>
+              </button>
+              <div class="dropdown-menu">
+                <a class="dropdown-item dropdownViewPreset" href="#" data-hor="0" data-ver="0" data-name="Side">Side</a>
+                <a class="dropdown-item dropdownViewPreset" href="#" data-hor="90" data-ver="0" data-name="Front (right)">Front &ndash; right side</a>
+                <a class="dropdown-item dropdownViewPreset" href="#" data-hor="-90" data-ver="0" data-name="Front (left)">Front &ndash; left side</a>
+                <a class="dropdown-item dropdownViewPreset" href="#" data-hor="180" data-ver="0" data-name="Back">Back</a>
+                <a class="dropdown-item dropdownViewPreset" href="#" data-hor="0" data-ver="90" data-name="Top">Top</a>
+              </div>
+            </div>
             <div class="btn-group mr-3 mb-1 buttonsViewOptions">
               <div class="btn-group-toggle" data-toggle="buttons">
                 <label class="btn disabled buttonRotate" id="buttonRotate" data-tooltip="tooltip" title="Switch on/off rotate mode">
@@ -671,7 +761,7 @@ The exported file may be directly imported into a recent version of <a href="htt
     </div>
 
     <!-- jQuery -->
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js" integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj" crossorigin="anonymous"></script>
+    <script src="includes/vendor/jquery.slim.min.js"></script>
 
     <script type="text/javascript" src="includes/module.js"></script>
 
@@ -681,10 +771,13 @@ The exported file may be directly imported into a recent version of <a href="htt
     <script type="text/javascript" src="includes/FileSaver.js"></script>
 
     <!-- for bootstrap -->
-    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js" crossorigin="anonymous"></script>
-    
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ho+j7jyWK8fNQe+A12Hb8AhRq26LrZ/JpcUGGOn+Y7RsweNrtN/tE3MoK7ZeZDyx" crossorigin="anonymous"></script>
+    <script src="includes/vendor/popper.min.js"></script>
+
+    <script src="includes/vendor/bootstrap.bundle.min.js"></script>
 
     <script type="text/javascript" src="includes/main.js"></script>
+    <script type="text/javascript" src="includes/symmetry.js"></script>
+    <script type="text/javascript" src="includes/front.js"></script>
+    <script type="text/javascript" src="includes/svgimport.js"></script>
   </body>
 </html>

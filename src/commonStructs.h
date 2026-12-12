@@ -75,6 +75,23 @@ struct ShadingOptions {
   double normalSmoothingStep = 0.01;
 };
 
+// Symmetric drawing: every stroke is replicated across the active mirror axes.
+enum SymmetryMode {
+  SYMMETRY_NONE = 0,
+  SYMMETRY_VERTICAL = 1,    // mirror left <-> right (x -> 2*axisX - x)
+  SYMMETRY_HORIZONTAL = 2,  // mirror top <-> bottom (y -> 2*axisY - y)
+  SYMMETRY_BOTH = 3         // bitwise OR of the two (4-way symmetry)
+};
+
+struct SymmetryData {
+  int mode = SYMMETRY_NONE;  // bitmask of SymmetryMode values
+  int axisX = -1;            // x of the vertical axis in pixels (-1 = center)
+  int axisY = -1;            // y of the horizontal axis in pixels (-1 = center)
+  bool snapToAxis = true;    // snap stroke points close to an axis onto it
+  int snapDistance = 6;      // snapping distance in pixels
+  bool showGuides = true;    // draw dashed axis guides in the drawing view
+};
+
 struct CPData {
   // control point animations
   std::unordered_map<int, CPAnim> cpsAnim;

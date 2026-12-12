@@ -255,6 +255,55 @@ EMSCRIPTEN_KEEPALIVE void moveSelectedLayersInDepth(int step,
 EMSCRIPTEN_KEEPALIVE int getNumberOfLayers() {
   return mainWindow.getNumberOfLayers();
 }
+
+// ---- symmetric drawing ----
+// mode: bit 0 = vertical axis (left<->right), bit 1 = horizontal axis
+EMSCRIPTEN_KEEPALIVE void setSymmetryMode(int mode) {
+  mainWindow.setSymmetryMode(mode);
+}
+
+EMSCRIPTEN_KEEPALIVE int getSymmetryMode() {
+  return mainWindow.getSymmetryMode();
+}
+
+// axis positions as a percentage (0..100) of the canvas width/height
+EMSCRIPTEN_KEEPALIVE void setSymmetryAxisPercent(int xPercent, int yPercent) {
+  mainWindow.setSymmetryAxisPercent(xPercent, yPercent);
+}
+
+EMSCRIPTEN_KEEPALIVE void setSymmetrySnap(bool enabled) {
+  mainWindow.setSymmetrySnap(enabled);
+}
+
+EMSCRIPTEN_KEEPALIVE bool isSymmetrySnapEnabled() {
+  return mainWindow.isSymmetrySnapEnabled();
+}
+
+EMSCRIPTEN_KEEPALIVE void setSymmetryGuidesVisible(bool visible) {
+  mainWindow.setSymmetryGuidesVisible(visible);
+}
+
+EMSCRIPTEN_KEEPALIVE bool getSymmetryGuidesVisible() {
+  return mainWindow.getSymmetryGuidesVisible();
+}
+
+// ---- vector (SVG) import ----
+EMSCRIPTEN_KEEPALIVE void setViewPreset(float rotHor, float rotVer) {
+  mainWindow.setViewPreset(rotHor, rotVer);
+}
+
+EMSCRIPTEN_KEEPALIVE int getViewportWidth() {
+  return mainWindow.getViewportWidth();
+}
+
+EMSCRIPTEN_KEEPALIVE int getViewportHeight() {
+  return mainWindow.getViewportHeight();
+}
+
+// The JavaScript side writes the strokes to /tmp/svgstrokes.txt first.
+EMSCRIPTEN_KEEPALIVE int importSvgStrokes(int mirrorMode) {
+  return mainWindow.importStrokesFromFile("/tmp/svgstrokes.txt", mirrorMode);
+}
 }
 #endif
 

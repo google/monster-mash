@@ -65,6 +65,24 @@ class MainWindow : public MyWindow {
   int getNumberOfLayers();
   void moveSelectedLayersInDepth(int step, bool overlapping);
 
+  // symmetric drawing
+  void setSymmetryMode(int mode);
+  int getSymmetryMode() const;
+  void setViewPreset(float rotHorDeg, float rotVerDeg);
+  void setSymmetryAxisPercent(int xPercent, int yPercent);
+  void setSymmetrySnap(bool enabled);
+  bool isSymmetrySnapEnabled() const;
+  void setSymmetryGuidesVisible(bool visible);
+  bool getSymmetryGuidesVisible() const;
+  int getViewportWidth() const { return viewportW; }
+  int getViewportHeight() const { return viewportH; }
+
+  // vector import: every line of the file is one stroke, formatted as
+  // "<closed 0|1> x0 y0 x1 y1 ..." in viewport pixels. Each stroke becomes a
+  // new layer exactly as if it was drawn with the mouse. Returns the number of
+  // layers created.
+  int importStrokesFromFile(const std::string &fn, int mirrorMode);
+
   // animation
   void offsetSelectedCpAnimsByFrames(double offset);
   void offsetSelectedCpAnimsByPercentage(double offset);
@@ -116,6 +134,12 @@ class MainWindow : public MyWindow {
   void handleMouseReleaseEventGeometryMode(const MyMouseEvent &event);
   void drawLine(const MyMouseEvent &event, int x1, int y1, int x2, int y2,
                 int thickness, const Cu &color);
+  int symmetryAxisX() const;
+  int symmetryAxisY() const;
+  void drawSegmentSymmetric(MyPainter &painter, int x1, int y1, int x2, int y2,
+                            int thickness);
+  bool strokeClosedBySymmetry() const;
+  void drawSymmetryGuides(MyPainter &painterOther);
   void drawImageMode(MyPainter &painter, MyPainter &painterOther,
                      double alpha = 1);
   void initImageLayers();
@@ -298,6 +322,9 @@ class MainWindow : public MyWindow {
 
   // shading
   ShadingOptions shadingOpts;
+
+  // symmetric drawing
+  SymmetryData symmetry;
 
   // animation
   bool manualTimepoint = false;

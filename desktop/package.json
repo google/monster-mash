@@ -1,0 +1,58 @@
+{
+  "name": "monster-mash-desktop",
+  "version": "1.0.0",
+  "description": "Desktop (Electron) version of Monster Mash with symmetric drawing and SVG import",
+  "main": "electron/main.js",
+  "license": "Apache-2.0",
+  "private": true,
+  "scripts": {
+    "setup:triangle": "node scripts/setup-triangle.js",
+    "build:wasm": "node scripts/build-wasm.js",
+    "assemble": "node scripts/assemble.js",
+    "build": "npm run build:wasm && npm run assemble",
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "npm run assemble && electron-builder",
+    "dist:dir": "npm run assemble && electron-builder --dir"
+  },
+  "devDependencies": {
+    "adm-zip": "^0.6.1",
+    "bootstrap": "4.5.3",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "jquery": "3.5.1",
+    "popper.js": "1.16.1"
+  },
+  "build": {
+    "appId": "local.monstermash.desktop",
+    "productName": "Monster Mash Desktop",
+    "files": [
+      "electron/**",
+      "app/web/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "app/web/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.graphics-design"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics"
+    }
+  }
+}

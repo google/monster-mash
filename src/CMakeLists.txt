@@ -111,9 +111,8 @@ set(LINKER_FLAGS ${LINKER_FLAGS}
     ${SDL2_LIBRARIES}
 )
 
-execute_process(COMMAND date +%y%m%d
-                OUTPUT_VARIABLE APP_VERSION_VAR
-                OUTPUT_STRIP_TRAILING_WHITESPACE)
+# portable (the original "date +%y%m%d" command does not exist on Windows)
+string(TIMESTAMP APP_VERSION_VAR "%y%m%d")
 
 message("MM version: ${APP_VERSION_VAR}")
 
