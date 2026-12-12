@@ -13,7 +13,9 @@
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "dist": "npm run assemble && electron-builder",
-    "dist:dir": "npm run assemble && electron-builder --dir"
+    "dist:dir": "npm run assemble && electron-builder --dir",
+    "web": "node scripts/serve-web.js",
+    "export:web": "node scripts/export-web.js"
   },
   "devDependencies": {
     "adm-zip": "^0.6.1",
