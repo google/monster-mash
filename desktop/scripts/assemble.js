@@ -34,6 +34,15 @@ const inc = path.join(paths.webDir, 'includes');
 copyFile(path.join(paths.emscriptenUi, 'module.js'), path.join(inc, 'module.js'));
 copyFile(path.join(paths.fileSaver, 'FileSaver.js'), path.join(inc, 'FileSaver.js'));
 
+// 2b) icons (src/ui/imgs). The original demo images (examples, tutorial videos)
+// are hosted on the demo site and are not part of the source repository.
+const imgsSrc = path.join(paths.ui, 'imgs');
+if (fs.existsSync(imgsSrc)) {
+  fs.readdirSync(imgsSrc).forEach(function(f) {
+    copyFile(path.join(imgsSrc, f), path.join(paths.webDir, 'imgs', f));
+  });
+}
+
 // 3) vendor libraries
 const vendor = [
   ['bootstrap/dist/css/bootstrap.min.css', 'bootstrap.min.css'],
